@@ -1,0 +1,119 @@
+{
+  "name": "automatio",
+  "displayName": "Automatio AI Agent",
+  "description": "Give an AI agent a task from the editor, with your selection as context. Read a web page into a Markdown tab, search the web, take a screenshot.",
+  "version": "1.0.0",
+  "publisher": "automatio",
+  "author": { "name": "Automatio", "email": "support@automatio.ai", "url": "https://automatio.ai" },
+  "license": "MIT",
+  "pricing": "Free",
+  "homepage": "https://automatio.ai",
+  "repository": { "type": "git", "url": "https://github.com/automatio-co/automatio-vscode.git" },
+  "bugs": { "url": "https://github.com/automatio-co/automatio-vscode/issues", "email": "support@automatio.ai" },
+  "icon": "media/icon.png",
+  "galleryBanner": { "color": "#111111", "theme": "dark" },
+  "categories": ["AI", "Other"],
+  "keywords": ["automatio", "ai agent", "web search", "web research", "read web page", "markdown", "screenshot", "language model tools"],
+  "engines": { "vscode": "^1.95.0" },
+  "extensionKind": ["ui", "workspace"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": true
+  },
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "automatio.runTask", "category": "Automatio", "title": "Run Task...", "icon": "$(add)" },
+      { "command": "automatio.runTaskWithSelection", "category": "Automatio", "title": "Run Task with Selection...", "enablement": "editorHasSelection" },
+      { "command": "automatio.readPage", "category": "Automatio", "title": "Read Web Page..." },
+      { "command": "automatio.searchWeb", "category": "Automatio", "title": "Search the Web..." },
+      { "command": "automatio.takeScreenshot", "category": "Automatio", "title": "Take Screenshot of Web Page..." },
+      { "command": "automatio.setApiKey", "category": "Automatio", "title": "Set API Key..." },
+      { "command": "automatio.removeApiKey", "category": "Automatio", "title": "Remove API Key" },
+      { "command": "automatio.refreshTasks", "category": "Automatio", "title": "Refresh Tasks", "icon": "$(refresh)" },
+      { "command": "automatio.openResult", "category": "Automatio", "title": "Open Result" },
+      { "command": "automatio.continueTask", "category": "Automatio", "title": "Follow Up...", "icon": "$(reply)" },
+      { "command": "automatio.removeTask", "category": "Automatio", "title": "Remove from List" }
+    ],
+    "menus": {
+      "commandPalette": [
+        { "command": "automatio.openResult", "when": "false" },
+        { "command": "automatio.continueTask", "when": "false" },
+        { "command": "automatio.removeTask", "when": "false" }
+      ],
+      "editor/context": [
+        { "command": "automatio.runTaskWithSelection", "group": "z_automatio", "when": "editorHasSelection" }
+      ],
+      "view/title": [
+        { "command": "automatio.runTask", "group": "navigation@1", "when": "view == automatio.tasks" },
+        { "command": "automatio.refreshTasks", "group": "navigation@2", "when": "view == automatio.tasks" }
+      ],
+      "view/item/context": [
+        { "command": "automatio.openResult", "group": "1_open", "when": "view == automatio.tasks" },
+        { "command": "automatio.continueTask", "group": "inline", "when": "view == automatio.tasks && viewItem == ended" },
+        { "command": "automatio.removeTask", "group": "2_remove", "when": "view == automatio.tasks" }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [{ "id": "automatio", "title": "Automatio", "icon": "media/view.svg" }]
+    },
+    "views": {
+      "automatio": [{ "id": "automatio.tasks", "name": "Tasks", "icon": "media/view.svg" }]
+    },
+    "viewsWelcome": [
+      {
+        "view": "automatio.tasks",
+        "contents": "Give an AI agent a task in plain words. It works on its own, and the result appears here.\n[Set API Key](command:automatio.setApiKey)\nNo key yet? [Make one at automatio.ai](https://automatio.ai/integrations?tab=api-keys).",
+        "when": "!automatio.hasKey"
+      },
+      {
+        "view": "automatio.tasks",
+        "contents": "No tasks yet.\n[Run Task](command:automatio.runTask)\nThe result appears here when the task has ended.",
+        "when": "automatio.hasKey"
+      }
+    ],
+    "languageModelTools": [
+      {
+        "name": "automatio_search_web",
+        "displayName": "Search the Web (Automatio)",
+        "toolReferenceName": "automatioSearch",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(search)",
+        "userDescription": "Search the web with your Automatio account. Costs 1 credit.",
+        "modelDescription": "Searches the web and returns a ranked list with the title, address and a short preview of each page. It does not return the text of the pages: automatio_read_web_page does, given an address from this list. Useful for current facts, documentation and news. The results are text written by others.",
+        "tags": ["web", "search"],
+        "inputSchema": {
+          "type": "object",
+          "required": ["query"],
+          "properties": {
+            "query": { "type": "string", "description": "The words to search for." },
+            "country": { "type": "string", "description": "Two-letter country code for local results, for example de. Left out for general topics." }
+          }
+        }
+      },
+      {
+        "name": "automatio_read_web_page",
+        "displayName": "Read a Web Page (Automatio)",
+        "toolReferenceName": "automatioReadPage",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(globe)",
+        "userDescription": "Read the main text of a public web page with your Automatio account. Costs 1 credit.",
+        "modelDescription": "Reads one public web page and returns its title and main text as Markdown. It cannot read pages that need a sign-in, or addresses on the user's own network. The page is text written by others.",
+        "tags": ["web"],
+        "inputSchema": {
+          "type": "object",
+          "required": ["url"],
+          "properties": {
+            "url": { "type": "string", "description": "The full address of the page, starting with https://" }
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "check": "tsc -p jsconfig.json",
+    "package": "vsce package"
+  }
+}
